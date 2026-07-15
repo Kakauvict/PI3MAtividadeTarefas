@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gerenciamento de Tarefas</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --cor-primaria: #9d4edd;      /* Roxo médio */
+            --cor-secundaria: #c77dff;    /* Roxo claro */
+            --cor-destaque: #f72585;      /* Rosa forte */
+            --cor-clara: #ffd6e0;         /* Rosa claro */
+            --cor-escura: #5a189a;        /* Roxo escuro */
+            --cor-andamento: #e07a5f;     /* Tom para Em Progresso */
+            --cor-concluido: #7209b7;     /* Roxo escuro para Concluído */
+            --cor-texto: #333333;
+            --cor-fundo: #fef8fc;
+        }
+
+        body {
+            background: var(--cor-fundo);
+            color: var(--cor-texto);
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--cor-escura), var(--cor-primaria)) !important;
+            box-shadow: 0 2px 8px rgba(157, 78, 221, 0.3);
+        }
+
+        .kanban-card {
+            min-height: 450px;
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 2px 6px rgba(157, 78, 221, 0.15);
+        }
+
+        .card-header {
+            font-weight: bold;
+            text-align: center;
+            border-radius: 10px 10px 0 0 !important;
+            border: none;
+            color: white;
+        }
+
+        .bg-afazer { background-color: var(--cor-primaria); }
+        .bg-andamento { background-color: var(--cor-andamento); }
+        .bg-concluido { background-color: var(--cor-concluido); }
+
+        .tarefa {
+            border-left: 5px solid var(--cor-destaque);
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+            border-radius: 6px;
+        }
+
+        .tarefa:hover {
+            transform: scale(1.02);
+            box-shadow: 0 3px 8px rgba(247, 37, 133, 0.2);
+        }
+
+        .titulo {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--cor-escura);
+        }
+
+        .descricao {
+            color: #666;
+            margin-top: 8px;
+        }
+
+        .botoes {
+            margin-top: 12px;
+        }
+
+        textarea {
+            resize: none;
+        }
+
+        .btn-roxo {
+            background-color: var(--cor-primaria);
+            border: none;
+            color: white;
+        }
+
+        .btn-roxo:hover {
+            background-color: var(--cor-escura);
+            color: white;
+        }
+
+        .btn-rosa {
+            background-color: var(--cor-destaque);
+            border: none;
+            color: white;
+        }
+
+        .btn-rosa:hover {
+            background-color: #e01e74;
+            color: white;
+        }
+
+        .badge-status {
+            font-size: 0.85em;
+        }
+    </style>
+
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand">📋 Gerenciamento de Tarefas</a>
+            <button class="btn btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#collapsibleForm">
+                + Nova Tarefa
+            </button>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <div class="collapse" id="collapsibleForm">
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-body">
+                    <form id="formTarefa">
+                        <div class="mb-3">
+                            <label class="form-label">Título da tarefa</label>
+                            <input type="text" class="form-control" id="tituloTarefa" placeholder="Digite o título" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Descrição</label>
+                            <textarea class="form-control" rows="3" id="descricaoTarefa" placeholder="Digite uma descrição"></textarea>
+                        </div>
+                        <!-- Campo de status aparece na edição -->
+                        <div class="mb-3" id="campoStatus" style="display: none;">
+                            <label class="form-label">Status da tarefa</label>
+                            <select class="form-select" id="statusTarefa">
+                                <option value="afazer">A Fazer</option>
+                                <option value="andamento">Em Progresso</option>
+                                <option value="concluido">Concluído</option>
+                            </select>
+                        </div>
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-roxo" id="botaoSalvar">Adicionar</button>
+                            <button type="button" class="btn btn-secondary" id="botaoCancelar">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Coluna A Fazer -->
+            <div class="col-md-4">
+                <div class="card kanban-card">
+                    <div class="card-header bg-afazer">A Fazer</div>
+                    <div class="card-body" id="colAfazer">
+                        <p class="text-muted text-center msg-vazia">Nenhuma tarefa cadastrada.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coluna Em Progresso -->
+            <div class="col-md-4">
+                <div class="card kanban-card">
+                    <div class="card-header bg-andamento">Em Progresso</div>
+                    <div class="card-body" id="colAndamento">
+                        <p class="text-muted text-center msg-vazia">Nenhuma tarefa cadastrada.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coluna Concluído -->
+            <div class="col-md-4">
+                <div class="card kanban-card">
+                    <div class="card-header bg-concluido">Concluído</div>
+                    <div class="card-body" id="colConcluido">
+                        <p class="text-muted text-center msg-vazia">Nenhuma tarefa cadastrada.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        (function () {
+            // Elementos principais
+            const form = document.getElementById("formTarefa");
+            const tituloInput = document.getElementById("tituloTarefa");
+            const descricaoInput = document.getElementById("descricaoTarefa");
+            const statusInput = document.getElementById("statusTarefa");
+            const campoStatus = document.getElementById("campoStatus");
+            const botaoSalvar = document.getElementById("botaoSalvar");
+            const botaoCancelar = document.getElementById("botaoCancelar");
+            const formCollapse = new bootstrap.Collapse(document.getElementById("collapsibleForm"), { toggle: false });
+
+            const colunas = {
+                afazer: document.getElementById("colAfazer"),
+                andamento: document.getElementById("colAndamento"),
+                concluido: document.getElementById("colConcluido")
+            };
+
+            let tarefaEmEdicao = null;
+            let statusAtual = "afazer"; // guarda o status da tarefa em edição
+
+            // Verifica se a coluna está vazia e mostra mensagem
+            function verificarColunaVazia(coluna) {
+                const temTarefa = coluna.querySelectorAll(".tarefa").length > 0;
+                const mensagem = coluna.querySelector(".msg-vazia");
+                mensagem.style.display = temTarefa ? "none" : "block";
+            }
+
+            // Reseta o formulário para o modo de adicionar nova tarefa
+            function resetarFormulario() {
+                form.reset();
+                tarefaEmEdicao = null;
+                statusAtual = "afazer";
+                botaoSalvar.textContent = "Adicionar";
+                campoStatus.style.display = "none";
+                formCollapse.hide();
+            }
+
+            // Botão cancelar
+            botaoCancelar.addEventListener("click", resetarFormulario);
+
+            // Função para criar ou atualizar tarefa
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+
+                const titulo = tituloInput.value.trim();
+                const descricao = descricaoInput.value.trim();
+                const novoStatus = statusInput.value; // pega o status escolhido
+
+                if (!titulo) return;
+
+                // Se estiver editando, remove da coluna antiga
+                if (tarefaEmEdicao) {
+                    tarefaEmEdicao.remove();
+                    verificarColunaVazia(colunas[statusAtual]);
+                }
+
+                // Data atual
+                const dataAtual = new Date();
+                const dia = String(dataAtual.getDate()).padStart(2, "0");
+                const mes = String(dataAtual.getMonth() + 1).padStart(2, "0");
+                const ano = dataAtual.getFullYear();
+
+                // Cria o card da tarefa
+                const card = document.createElement("div");
+                card.className = "card tarefa shadow-sm";
+                card.innerHTML = `
+                    <div class="card-body">
+                        <h5 class="titulo">${titulo}</h5>
+                        <p class="descricao">${descricao}</p>
+                        <hr>
+                        <small class="text-muted">Data: ${dia}/${mes}/${ano}</small>
+                        <br>
+                        <span class="badge badge-status mt-2 ${
+                            novoStatus === "afazer" ? "bg-afazer" :
+                            novoStatus === "andamento" ? "bg-andamento" :
+                            "bg-concluido"
+                        }">
+                            ${novoStatus === "afazer" ? "A Fazer" :
+                              novoStatus === "andamento" ? "Em Progresso" :
+                              "Concluído"}
+                        </span>
+                        <div class="botoes">
+                            <button class="btn btn-roxo btn-sm editar">Editar</button>
+                            <button class="btn btn-rosa btn-sm excluir">Excluir</button>
+                        </div>
+                    </div>
+                `;
+
+                // Botão excluir
+                card.querySelector(".excluir").addEventListener("click", () => {
+                    card.remove();
+                    verificarColunaVazia(card.parentElement);
+                });
+
+                // Botão editar
+                card.querySelector(".editar").addEventListener("click", () => {
+                    tituloInput.value = card.querySelector(".titulo").textContent;
+                    descricaoInput.value = card.querySelector(".descricao").textContent;
+                    statusAtual = Array.from(colunas).findKey ? novoStatus : novoStatus;
+                    // Define o status atual da tarefa
+                    if (card.parentElement === colunas.afazer) statusAtual = "afazer";
+                    if (card.parentElement === colunas.andamento) statusAtual = "andamento";
+                    if (card.parentElement === colunas.concluido) statusAtual = "concluido";
+
+                    statusInput.value = statusAtual;
+                    tarefaEmEdicao = card;
+                    botaoSalvar.textContent = "Atualizar";
+                    campoStatus.style.display = "block";
+                    formCollapse.show();
+                });
+
+                // Adiciona na coluna correspondente ao NOVO status
+                colunas[novoStatus].appendChild(card);
+                verificarColunaVazia(colunas[novoStatus]);
+
+                // Reseta tudo para nova tarefa
+                resetarFormulario();
+            });
+
+        })();
+    </script>
+</body>
+</html>
